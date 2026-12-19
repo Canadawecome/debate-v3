@@ -1,0 +1,37 @@
+DEBATE V3  •  WINDOWS  •  4K
+
+Khóa khuôn mặt trong vòng tròn
+• Chọn bên trái (mặc định) hoặc phải tại cảnh lấy mẫu. V3 tự lấy mẫu từ cảnh đủ rõ đầu tiên trong các đoạn ứng viên theo thời gian nguồn. Mốc lấy mẫu hiện trên trang xem. Cùng một cặp mẫu được dùng cho mọi clip và đoạn ghép của lượt dựng.
+• YuNet tìm mặt và SFace đối chiếu hai người trên máy. Mẫu nhận diện chỉ nằm trong bộ nhớ khi dựng. Khi đổi góc hoặc đảo bên, V3 tìm lại người đã chọn và giữ người còn lại ở khung lớn. V3 vẫn dùng lượt nói để chấm điểm.
+• Chọn video ngang có hai người cùng xuất hiện. Cảnh quá mờ, che mặt hoặc chỉ có một người có thể khiến V3 bỏ cả đoạn ứng viên và chọn đoạn khác. Xem analysis/skipped.json nếu có. Chế độ chỉ lập kế hoạch chưa kiểm tra khuôn mặt. Nếu có nhiều cặp khách mời, nên tách theo cặp.
+• Mô hình SFace từ https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface (SFace-LICENSE.txt).
+• Xem năm clip đã sửa tại Fixed/Xem-clip.html. Morgan ở vòng tròn và Hasan ở khung lớn. Các thư mục Preview và 4K trước đây vẫn giữ bản cũ. Nếu dựng lại đúng tệp đã có trong lịch sử, bỏ chọn tránh trùng cho lần dựng đó.
+
+Chế độ 4K mặc định
+• Mở Debate-V3.cmd hoặc Dung-video.cmd. Giữ dấu chọn 4K dọc để xuất cả Debate-4K.mp4 và Debate.mp4 1080p. Bỏ dấu chọn nếu chỉ cần bản Full HD.
+• Với clip V3 đã dựng, mở Len-4K.cmd rồi chọn thư mục Clip-xx có main.mp4, reaction.mp4, Debate.mp4, words.tsv và chapters.json. Tệp Debate-4K.mp4 sẽ được đặt bên cạnh bản cũ. Công cụ giữ nguyên tệp đã có và báo nếu tên đích trùng.
+• Xem năm bản nâng cấp bằng 4K/Xem-4K.html. Các video Full HD và dự án FilmCraft, EffectCraft vẫn ở Preview. Chế độ 4K dựng lại từ hai lớp video, lời thoại và mốc chuyển phần của V3. Thay đổi chỉ có trong dự án chỉnh tay không tự chuyển sang 4K.
+• Bản dọc 2160 × 3840, 30 fps, H.264 NVENC, AAC. Lớp phụ đề và nhãn chương được vẽ ở kích thước mới. SPAN 2× qua DirectML tăng cường chi tiết độ sáng quanh hai khuôn mặt. Khung hình được phóng bằng Lanczos. Không dùng thêm bộ lọc SPAN CPU khi đã chọn 4K.
+• Chế độ này cần GPU có DirectML và bộ mã hóa NVIDIA NVENC. Video độ phân giải thấp vẫn có giới hạn về chi tiết, nhất là khi quay xa. Nên giữ vài GB trống cho tệp trung gian.
+
+
+Mở Debate-V3.cmd hoặc kéo video vào Dung-video.cmd. Chọn tệp ngang 16:9 có tiếng hoặc dán URL một video YouTube công khai. Chọn tối đa 1–10 clip. Tệp mới nằm trong thư mục V3/Batch-ngày-giờ. Có thể chọn chỉ lập kế hoạch để xem selection.json trước. Mở Preview/Xem-clip.html bằng trình duyệt để xem thử năm clip đã làm. Dùng các liên kết MP4 nếu trình xem nhúng chặn video cục bộ.
+
+Cách chọn
+• Ưu tiên hai người có mặt cùng lúc ở hai phía khung hình, giữ cả hai góc đồng bộ. Hỗ trợ một số góc toàn có mặt rõ ở gần cảnh cận. Không tạo hình người nghe khi nguồn thiếu góc đó.
+• YuNet, MediaPipe, tín hiệu chuyển động miệng Peggy và âm lượng giúp ước tính lượt nói. Đo phản ứng từ biến đổi mắt, mày, miệng và tư thế đầu. Đây là chỉ số chuyển động, không khẳng định cảm xúc của người tham gia. Chuyển động của máy quay, tay che mặt và câu chồng lấn có thể làm sai kết quả.
+• Trọng số ưu tiên nội dung 25, biểu cảm 25, lượt đáp 15, mở 15, kết 10 và chất lượng nhận diện hình 10. Các tín hiệu từ khóa ưu tiên tiếng Anh. Âm lượng được dùng khi xác định lượt nói. Điểm không dự báo lượt xem.
+• Điểm đầu và cuối dựa trên khoảng ngắt, mốc phụ đề và dấu câu. Nếu thiếu đoạn dài có thể ghép nhiều phần ngắn theo thứ tự nguồn, ghi EXCHANGE mỗi lần chuyển. Cần xem lại ngữ cảnh khi ghép. Mốc nguồn nằm trong timeline.csv. Mỗi video từ 61 giây. Khi không đủ đoạn thì số file có thể ít hơn số yêu cầu.
+• Cùng tên và cùng thư mục với video, SRT UTF-8 được ưu tiên để giữ chính tả khi căn từ. Nếu không có SRT, dùng mô hình Whisper base đã có trên máy. Muốn sửa từng từ, chỉnh cột 3 của words.tsv. Dùng Tuy-chon.cmd và chọn No ở câu đầu để dựng lại từ hai video đã chuẩn hóa. Thao tác này dựng lại mẫu cơ bản, không thêm lại nhãn chuyển phần hoặc giữ các chỉnh sửa tay trong dự án.
+• Lịch sử lưu cục bộ theo mã SHA-256 của tệp nguồn. Bỏ chọn lịch sử khi muốn chạy lại. Các bản Preview không ghi lịch sử. Chế độ thử kế hoạch không cập nhật lịch sử. Không xoá hoặc di chuyển riêng thư viện, model, tệp dự án và các thư mục titles.
+• Mặc định chỉnh màu, nét và zoom nhẹ ở câu nhấn. Nếu chỉ chọn Full HD thì SPAN 2× cho góc rộng là tùy chọn. Các bản Full HD trong Preview dùng chỉnh nét thông thường.
+• Mỗi thư mục clip có MP4, dự án EffectCraft nhiều lớp, dự án FilmCraft có timeline video đã ghép, các nguồn đã crop, thời gian chữ và báo cáo kiểm tra chất lượng. Mốc trên trang xem là thời gian nguồn làm tròn. Bản thử được rà lại phụ đề, thời điểm chuyển người nói và đầu cuối sau khi công cụ chọn. Từ nói chồng nhau có thể được lược. Một phần clip 2 cũng có trong bản thử 25 giây trước đây.
+• Phần mềm chạy trên máy đang cài hai bản portable, Python 3.12, Deno, FFmpeg và các thư viện trong outputs. Không phải gói độc lập cho máy khác. Dùng link YouTube cần Internet và phụ thuộc khả năng tải của yt-dlp.
+• Dung-video-V2.cmd giữ chế độ cũ cho video ngắn.
+
+Nguồn kỹ thuật
+https://github.com/Canadawecome/spotify-podcast-video/tree/517cacb081bc0773cac737c4165d682c83a8a534
+Tích hợp speakers.py, peggy_sync.py và peggy_span.py. Xem Peggy/LICENSE và Peggy/NOTICE cho phần gốc OpenShorts.
+https://github.com/jcj83429/upscaling/tree/main/2xLiveActionV1_SPAN
+https://github.com/yt-dlp/yt-dlp
+https://github.com/yt-dlp/ejs

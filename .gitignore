@@ -1,0 +1,27 @@
+# Only version application sources and the required model files.
+/*
+!/.gitignore
+!/README.md
+!/requirements.txt
+!/Debate-V3.cmd
+!/Dung-video.cmd
+!/Len-4K.cmd
+!/Tuy-chon.cmd
+!/debate.py
+!/select_live.py
+!/tracker.py
+!/YuNet-LICENSE.txt
+!/yunet.onnx
+!/face_landmarker.task
+!/V3/
+/V3/*
+!/V3/*.py
+!/V3/Huong-dan.txt
+!/V3/SFace-LICENSE.txt
+!/V3/sface.onnx
+!/V3/Peggy/
+/V3/Peggy/*
+!/V3/Peggy/*.py
+!/V3/Peggy/LICENSE
+!/V3/Peggy/NOTICE
+!/V3/Peggy/span.onnx
