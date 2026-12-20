@@ -175,7 +175,7 @@ def prepare(src,d,parts,span=False,inset_side=0,locked=None):
    snd.append(pcm(src,start,end))
    for u,b,word in v['words']:
     if u>=start-.05 and u<end-.01 and word.strip():
-     words.append([offset+max(0,u-start),offset+min(end-start,b-start),word.strip('.,').replace('’',"'")])
+     words.append([offset+max(0,u-start),offset+min(end-start,b-start),word.strip().replace('’',"'")])
    for i,box in enumerate(c):
     ok,img=cap.read()
     if not ok:raise ValueError('Unexpected end of media')

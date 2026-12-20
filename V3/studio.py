@@ -101,7 +101,7 @@ def main():
  pad=tk.Frame(win,bg='#161720',padx=28,pady=24);pad.pack(fill='both',expand=True)
  def label(text,sz=11,c='#e8e9ef'):
   tk.Label(pad,text=text,font=('Segoe UI',sz),fg=c,bg='#161720',anchor='w').pack(fill='x',pady=4)
- label('DEBATE   /   V3',20,'#ffda61');label('Video ngang có hai người cùng khung · MP4 hoặc URL YouTube')
+ label('DEBATE   /   V3',20,'#ffda61');label('MP4 hoặc YouTube · Hai người cùng khung · Phụ đề động Peggy')
  source=tk.StringVar(value=sys.argv[1] if len(sys.argv)>1 else '')
  line=tk.Frame(pad,bg='#161720');line.pack(fill='x',pady=6)
  ttk.Entry(line,width=58,textvariable=source,font=('Segoe UI',10)).pack(side='left',fill='x',expand=True)

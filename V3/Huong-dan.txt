@@ -1,5 +1,11 @@
 DEBATE V3  •  WINDOWS  •  4K
 
+Phụ đề Peggy
+
+V3 tự chia cụm và dựng chữ theo từng từ bằng peggy_plan.py, peggy_titles.py và zyphx_titles.py từ peggy-portrait. Chữ đặt ở 58% chiều cao để nhường chỗ cho mặt và vòng tròn. Mỗi phần ghép bắt đầu cụm mới. Câu hỏi, tương phản và từ nhấn có thể đổi màu hoặc chuyển động theo nội dung.
+
+Để sửa lời, chỉnh cột thứ ba của words.tsv. Giữ mốc bắt đầu và kết thúc theo giây, cùng dấu câu để chia cụm tự nhiên. Chạy Tuy-chon.cmd và chọn No để dựng lại từ bảng đã sửa. Giữ Peggy.mp4 cùng dự án EffectCraft vì đây là lớp video có chữ và nền tại vùng phụ đề. Bản 4K dựng chữ lại từ words.tsv ở độ phân giải đích.
+
 Khóa khuôn mặt trong vòng tròn
 • Chọn bên trái (mặc định) hoặc phải tại cảnh lấy mẫu. V3 tự lấy mẫu từ cảnh đủ rõ đầu tiên trong các đoạn ứng viên theo thời gian nguồn. Mốc lấy mẫu hiện trên trang xem. Cùng một cặp mẫu được dùng cho mọi clip và đoạn ghép của lượt dựng.
 • YuNet tìm mặt và SFace đối chiếu hai người trên máy. Mẫu nhận diện chỉ nằm trong bộ nhớ khi dựng. Khi đổi góc hoặc đảo bên, V3 tìm lại người đã chọn và giữ người còn lại ở khung lớn. V3 vẫn dùng lượt nói để chấm điểm.
@@ -23,7 +29,7 @@ Cách chọn
 • Trọng số ưu tiên nội dung 25, biểu cảm 25, lượt đáp 15, mở 15, kết 10 và chất lượng nhận diện hình 10. Các tín hiệu từ khóa ưu tiên tiếng Anh. Âm lượng được dùng khi xác định lượt nói. Điểm không dự báo lượt xem.
 • Điểm đầu và cuối dựa trên khoảng ngắt, mốc phụ đề và dấu câu. Nếu thiếu đoạn dài có thể ghép nhiều phần ngắn theo thứ tự nguồn, ghi EXCHANGE mỗi lần chuyển. Cần xem lại ngữ cảnh khi ghép. Mốc nguồn nằm trong timeline.csv. Mỗi video từ 61 giây. Khi không đủ đoạn thì số file có thể ít hơn số yêu cầu.
 • Cùng tên và cùng thư mục với video, SRT UTF-8 được ưu tiên để giữ chính tả khi căn từ. Nếu không có SRT, dùng mô hình Whisper base đã có trên máy. Muốn sửa từng từ, chỉnh cột 3 của words.tsv. Dùng Tuy-chon.cmd và chọn No ở câu đầu để dựng lại từ hai video đã chuẩn hóa. Thao tác này dựng lại mẫu cơ bản, không thêm lại nhãn chuyển phần hoặc giữ các chỉnh sửa tay trong dự án.
-• Lịch sử lưu cục bộ theo mã SHA-256 của tệp nguồn. Bỏ chọn lịch sử khi muốn chạy lại. Các bản Preview không ghi lịch sử. Chế độ thử kế hoạch không cập nhật lịch sử. Không xoá hoặc di chuyển riêng thư viện, model, tệp dự án và các thư mục titles.
+• Lịch sử lưu cục bộ theo mã SHA-256 của tệp nguồn. Bỏ chọn lịch sử khi muốn chạy lại. Các bản Preview không ghi lịch sử. Chế độ thử kế hoạch không cập nhật lịch sử. Không xoá hoặc di chuyển riêng thư viện, model, tệp dự án và Peggy.mp4.
 • Mặc định chỉnh màu, nét và zoom nhẹ ở câu nhấn. Nếu chỉ chọn Full HD thì SPAN 2× cho góc rộng là tùy chọn. Các bản Full HD trong Preview dùng chỉnh nét thông thường.
 • Mỗi thư mục clip có MP4, dự án EffectCraft nhiều lớp, dự án FilmCraft có timeline video đã ghép, các nguồn đã crop, thời gian chữ và báo cáo kiểm tra chất lượng. Mốc trên trang xem là thời gian nguồn làm tròn. Bản thử được rà lại phụ đề, thời điểm chuyển người nói và đầu cuối sau khi công cụ chọn. Từ nói chồng nhau có thể được lược. Một phần clip 2 cũng có trong bản thử 25 giây trước đây.
 • Phần mềm chạy trên máy đang cài hai bản portable, Python 3.12, Deno, FFmpeg và các thư viện trong outputs. Không phải gói độc lập cho máy khác. Dùng link YouTube cần Internet và phụ thuộc khả năng tải của yt-dlp.

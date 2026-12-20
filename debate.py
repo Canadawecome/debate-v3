@@ -1,24 +1,11 @@
 from pathlib import Path
 import json,os,subprocess as sp,sys,time
-from PIL import Image,ImageDraw,ImageFilter,ImageFont
 root=Path(__file__).resolve().parent
 apps=Path(os.environ['LOCALAPPDATA'])/'Programs/Storytold'
 def tool(a):return str(sorted(apps.glob(a+'-*-windows-x64-portable/'+a+'-cli.exe'))[-1])
 e,f=tool('effectcraft'),tool('filmcraft')
 def run(*cmd):sp.run(list(map(str,cmd)),check=True)
 def duration(p):return float(sp.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',p]))
-def title(word,path):
- fontfile='C:/Windows/Fonts/ROCKEB.TTF' if word.isascii() else 'C:/Windows/Fonts/ariblk.ttf'
- font=ImageFont.truetype(fontfile,118)
- font=ImageFont.truetype(fontfile,min(118,int(118*935/max(1,font.getlength(word)))))
- mask=Image.new('L',(1080,260));draw=ImageDraw.Draw(mask)
- x,y,r,b=font.getbbox(word)
- draw.text((540-(x+r)/2,130-(y+b)/2),word,font=font,fill=255)
- out=Image.new('RGBA',mask.size)
- for blur,gain in [(27,3),(14,3),(6,1)]:
-  m=mask.filter(ImageFilter.GaussianBlur(blur)).point(lambda i:min(255,i*gain))
-  l=Image.new('RGBA',mask.size,'#ff217e');l.putalpha(m);out=Image.alpha_composite(out,l)
- out.paste('#ffd448',(0,0,*mask.size),mask);out.save(path)
 def words(d,t):
  p=d/'words.tsv'
  if not p.exists():
@@ -26,31 +13,21 @@ def words(d,t):
   from faster_whisper import WhisperModel
   m=WhisperModel('base',device='cpu',compute_type='int8',local_files_only=True)
   seg,_=m.transcribe(str(d/'main.mp4'),word_timestamps=True,beam_size=3)
-  rows=[(w.start,w.end,w.word.strip().strip('.,?!:;"')) for s in seg for w in s.words]
+  rows=[(w.start,w.end,w.word.strip()) for s in seg for w in s.words]
   p.write_text(''.join(f'{a:.3f}\t{b:.3f}\t{w}\n' for a,b,w in rows if w and a<b),encoding='utf8')
- rows=[]
- for line in p.read_text(encoding='utf-8-sig').splitlines():
-  if not line.strip():continue
-  a,b,w=line.split('\t',2);a=max(0,round(float(a)*30));b=min(round(t*30),round(float(b)*30))
-  if a<b:rows.append([a,b,w])
- for i in range(len(rows)-1):rows[i][1]=min(rows[i][1],rows[i+1][0])
- return [r for r in rows if r[0]<r[1]]
 def build(d,frames=None):
  d=d.resolve();os.chdir(d)
  t=(frames if frames is not None else round(duration('main.mp4')*30))/30
- rows=words(d,t)
- Path('titles').mkdir(exist_ok=True)
+ words(d,t)
+ sys.path.insert(0,str(root/'V3'))
+ from peggy_captions import render_band
+ render_band(d,d/'Peggy.mp4',round(t*30),1)
  js=['var c=app.project.items.addComp("Debate",1080,1920,1,'+str(t)+',30);',
  'function media(p){return app.project.importFile(new ImportOptions(new File(p)));}',
  'function put(p,x,y){var l=c.layers.add(p);l.transform.position.setValue([x,y]);return l;}',
  'var main=put(media('+json.dumps((d/'main.mp4').as_posix())+'),540,960);',
  'var reaction=put(media('+json.dumps((d/'reaction.mp4').as_posix())+'),540,1580);writeLn(reaction.id);']
- files={}
- for a,b,w in rows:
-  if w not in files:
-   k=len(files);files[w]=k;path=d/f'titles/{k:04}.png';title(w,path)
-   js.append(f'var p{k}=media('+json.dumps(path.as_posix())+');')
-  js.append(f'var l=put(p{files[w]},540,1130);l.inPoint={a/30};l.outPoint={b/30};')
+ js.insert(-1,'var captions=put(media('+json.dumps((d/'Peggy.mp4').as_posix())+'),540,1120);')
  Path('layers.jsx').write_text('\n'.join(js),encoding='utf8')
  run(e,'--empty','--save-as','Debate.ecproj','script','layers.jsx')
  def find(obj):

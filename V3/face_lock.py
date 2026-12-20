@@ -17,20 +17,10 @@ def patch(im, box):
 def boxes(rows):
     return np.array([(x+w/2,y+h/2,h) for x,y,w,h in rows[:,:4]],float)
 
-class FaceLock:
-    def __init__(self,src,plans,side=0):
-        if side not in (0,1):
-            raise ValueError('Chọn vị trí ban đầu của người trong vòng tròn.')
-        self.side = side
-        self.src = str(src)
+class FaceModels:
+    def __init__(self):
         self.net = cv.FaceRecognizerSF.create(str(ROOT/'sface.onnx'),'')
         self.det = cv.FaceDetectorYN.create(str(ROOT.parent/'yunet.onnx'),'',(640,360),.5,.3,100)
-        cap = cv.VideoCapture(self.src)
-        self.fps = cap.get(5)
-        try:
-            self.seed(cap,sorted(plans,key=lambda p:p['start']))
-        finally:
-            cap.release()
 
     def detect(self,small,large=False):
         self.det.setInputSize((small.shape[1],small.shape[0]))
@@ -52,6 +42,21 @@ class FaceLock:
             a=self.net.feature(aligned).flatten()
             feats.append(a/max(np.linalg.norm(a),1e-8))
         return np.array(feats)
+
+
+class FaceLock(FaceModels):
+    def __init__(self,src,plans,side=0):
+        if side not in (0,1):
+            raise ValueError('Chọn vị trí ban đầu của người trong vòng tròn.')
+        self.side = side
+        self.src = str(src)
+        super().__init__()
+        cap = cv.VideoCapture(self.src)
+        self.fps = cap.get(5)
+        try:
+            self.seed(cap,sorted(plans,key=lambda p:p['start']))
+        finally:
+            cap.release()
 
     def seed(self,cap,plans):
         for p in plans:

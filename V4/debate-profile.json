@@ -1,0 +1,160 @@
+{
+  "n": 42,
+  "channels": 36,
+  "hook": {
+    "claim": 21,
+    "question": 18,
+    "story": 2,
+    "clash": 1
+  },
+  "end": {
+    "clash": 16,
+    "reaction": 6,
+    "story": 2,
+    "question": 3,
+    "counter": 11,
+    "claim": 4
+  },
+  "pair": {
+    "claim|clash": 7,
+    "question|clash": 8,
+    "story|reaction": 1,
+    "story|story": 1,
+    "clash|clash": 1,
+    "claim|question": 2,
+    "claim|counter": 8,
+    "claim|reaction": 1,
+    "question|counter": 3,
+    "question|reaction": 4,
+    "claim|claim": 2,
+    "question|question": 1,
+    "question|claim": 2,
+    "claim|story": 1
+  },
+  "replay": {
+    "no": 39,
+    "yes": 2,
+    "uncertain": 1
+  },
+  "platforms": {
+    "YouTube": {
+      "n": 18,
+      "channels": 12,
+      "hook": {
+        "claim": 9,
+        "story": 2,
+        "clash": 1,
+        "question": 6
+      },
+      "end": {
+        "clash": 4,
+        "reaction": 3,
+        "story": 2,
+        "counter": 6,
+        "claim": 3
+      },
+      "pair": {
+        "claim|clash": 3,
+        "story|reaction": 1,
+        "story|story": 1,
+        "clash|clash": 1,
+        "claim|counter": 4,
+        "question|counter": 2,
+        "question|reaction": 2,
+        "claim|claim": 1,
+        "question|claim": 2,
+        "claim|story": 1
+      },
+      "replay": {
+        "no": 16,
+        "yes": 1,
+        "uncertain": 1
+      },
+      "target": {
+        "n": 14,
+        "channels": 11,
+        "hook": {
+          "claim": 9,
+          "question": 5
+        },
+        "end": {
+          "clash": 3,
+          "counter": 6,
+          "claim": 3,
+          "story": 1,
+          "reaction": 1
+        },
+        "pair": {
+          "claim|clash": 3,
+          "claim|counter": 4,
+          "question|counter": 2,
+          "claim|claim": 1,
+          "question|claim": 2,
+          "claim|story": 1,
+          "question|reaction": 1
+        },
+        "replay": {
+          "no": 13,
+          "uncertain": 1
+        }
+      }
+    },
+    "TikTok": {
+      "n": 24,
+      "channels": 24,
+      "hook": {
+        "question": 12,
+        "claim": 12
+      },
+      "end": {
+        "clash": 12,
+        "question": 3,
+        "reaction": 3,
+        "counter": 5,
+        "claim": 1
+      },
+      "pair": {
+        "question|clash": 8,
+        "claim|clash": 4,
+        "claim|question": 2,
+        "claim|reaction": 1,
+        "question|question": 1,
+        "question|counter": 1,
+        "question|reaction": 2,
+        "claim|counter": 4,
+        "claim|claim": 1
+      },
+      "replay": {
+        "no": 23,
+        "yes": 1
+      },
+      "target": {
+        "n": 15,
+        "channels": 15,
+        "hook": {
+          "claim": 8,
+          "question": 7
+        },
+        "end": {
+          "clash": 7,
+          "counter": 5,
+          "reaction": 2,
+          "claim": 1
+        },
+        "pair": {
+          "claim|clash": 3,
+          "question|clash": 4,
+          "question|counter": 1,
+          "question|reaction": 2,
+          "claim|counter": 4,
+          "claim|claim": 1
+        },
+        "replay": {
+          "no": 14,
+          "yes": 1
+        }
+      }
+    }
+  },
+  "expand": true
+}

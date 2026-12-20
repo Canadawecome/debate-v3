@@ -1,52 +1,19 @@
 from pathlib import Path
-import sys,os,time,json,subprocess as sp,tempfile,hashlib
-from PIL import Image,ImageDraw,ImageFont,ImageFilter
+import sys,json,subprocess as sp,tempfile
+from PIL import Image,ImageDraw,ImageFont
 from superres import probe,enhance,load_ai,HOME
-def title(word,path):
- mask=Image.new('L',(2160,520))
- if word:
-  fontfile='C:/Windows/Fonts/ROCKEB.TTF' if word.isascii() else 'C:/Windows/Fonts/ariblk.ttf'
-  font=ImageFont.truetype(fontfile,236)
-  font=ImageFont.truetype(fontfile,max(12,min(236,int(236*1870/max(1,font.getlength(word))))))
-  draw=ImageDraw.Draw(mask)
-  x,y,r,b=font.getbbox(word)
-  draw.text((1080-(x+r)/2,260-(y+b)/2),word,font=font,fill=255)
- glow=mask.resize((540,130),Image.Resampling.LANCZOS)
- alpha=Image.new('L',glow.size)
- for blur,gain in [(13.5,3),(7,3),(3,1)]:
-  m=glow.filter(ImageFilter.GaussianBlur(blur)).point(lambda i:min(255,i*gain))
-  alpha.paste(255,(0,0,*alpha.size),m)
- out=Image.new('RGBA',mask.size,'#ff217e')
- out.putalpha(alpha.resize(mask.size,Image.Resampling.BICUBIC))
- out.paste('#ffd448',(0,0,*mask.size),mask)
- out.save(path,compress_level=1)
+from peggy_captions import render_band
 def captions(d,tmp,n):
- words={}
- blank='blank.png'
- if not (tmp/blank).exists():title('',tmp/blank)
- for line in (d/'words.tsv').read_text(encoding='utf-8-sig').splitlines():
-  if not line.strip():continue
-  a,b,w=line.split('\t',2)
-  a=max(0,round(float(a)*30));b=min(n,round(float(b)*30))
-  if a>=b:continue
-  name=hashlib.sha256(w.encode()).hexdigest()[:20]+'.png'
-  if not (tmp/name).exists():title(w,tmp/name)
-  words[a]=name;words[b]=blank
- words.setdefault(0,blank);words[n]=blank
- seq=sorted(words);txt=['ffconcat version 1.0']
- for a,b in zip(seq,seq[1:]):
-  txt.extend(['file '+words[a],'option framerate 30','duration %.9f'%((b-a)/30)])
- txt+=['file '+blank,'option framerate 30']
- (tmp/'captions.txt').write_text('\n'.join(txt)+'\n',encoding='ascii')
+ render_band(d,tmp/'Peggy4K.mp4',n,2)
  mask=Image.new('L',(2440,2440));ImageDraw.Draw(mask).ellipse((1,1,2438,2438),fill=255)
  mask.resize((1220,1220),Image.Resampling.LANCZOS).save(tmp/'circle.png')
 def render(d,target,res,tmp,limit=0,reference=None):
  tmp=tmp.resolve();d=d.resolve();res=res.resolve();target=target.resolve()
  reference=reference or (d/'Debate.mp4')
  n=int(probe(reference)[0]['nb_frames'])
- captions(d,tmp,n)
  if limit:n=min(n,limit)
- args=['ffmpeg','-y','-hide_banner','-loglevel','error','-filter_complex_threads','5','-i',str(d/'main.mp4'),'-i',str(d/'reaction.mp4'),'-f','rawvideo','-pix_fmt','gray','-s','384x768','-r','30','-i',str(res),'-i','circle.png','-f','concat','-safe','0','-i','captions.txt','-i',str(reference)]
+ captions(d,tmp,n)
+ args=['ffmpeg','-y','-hide_banner','-loglevel','error','-filter_complex_threads','5','-i',str(d/'main.mp4'),'-i',str(d/'reaction.mp4'),'-f','rawvideo','-pix_fmt','gray','-s','384x768','-r','30','-i',str(res),'-i','circle.png','-i','Peggy4K.mp4','-i',str(reference)]
  g=['[2:v]split[am][ar]']
  for key,idx,yy,wh in [('m',0,0,960),('r',1,384,610)]:
   pad=',pad=1080:1920:60:84:color=0x828282' if idx==0 else ''
@@ -54,7 +21,7 @@ def render(d,target,res,tmp,limit=0,reference=None):
   g.append(f'[{idx}:v]scale=iw:ih:in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p[base{key}]')
   size='2160:3840' if idx==0 else '1220:1220'
   g.append(f'[base{key}][det{key}]blend=c0_mode=grainmerge:c1_opacity=1:c2_opacity=1,scale={size}:flags=lanczos,setsar=1[{key}]')
- g+=['[r][3:v]alphamerge[cut]','[m][cut]overlay=470:2550[base]','[4:v]format=yuva420p[words]','[base][words]overlay=0:2000[sub]']
+ g+=['[r][3:v]alphamerge[cut]','[4:v]scale=iw:ih:in_color_matrix=bt601:out_color_matrix=bt709[words]','[m][words]overlay=0:1792[base]','[base][cut]overlay=470:2550[sub]']
  last='sub'
  markers=json.loads((d/'chapters.json').read_text())
  if markers:
@@ -97,4 +64,3 @@ if __name__=='__main__':
   if selected:
    try:messagebox.showinfo('4K',str(export_folder(Path(selected))))
    except Exception as exc:messagebox.showerror('4K',str(exc));raise
-

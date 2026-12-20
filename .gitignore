@@ -25,3 +25,11 @@
 !/V3/Peggy/LICENSE
 !/V3/Peggy/NOTICE
 !/V3/Peggy/span.onnx
+!/Debate-V4.cmd
+!/V4/
+/V4/*
+!/V4/*.py
+!/V4/review.html
+!/V4/Huong-dan.md
+!/V4/mau-tham-chieu.csv
+!/V4/debate-profile.json
