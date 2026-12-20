@@ -8,6 +8,30 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 
+SHOT_CACHE = "shots-v2.json"
+
+
+def plausible_faces(rows):
+    """Reject background detections before they can become a second participant.
+
+    YuNet coordinates here are always in the 640 x 360 analysis frame. A big box
+    covering the set can persist for an entire shot, even with a high score.
+    """
+    if not len(rows):
+        return rows
+    x, y, w, h = rows[:, :4].T
+    eyes = (rows[:, 5] + rows[:, 7]) * 0.5 - y
+    mouth = (rows[:, 11] + rows[:, 13]) * 0.5 - y
+    center = x + 0.5 * w
+    return rows[
+        (eyes > 0.23 * h)
+        & (eyes < 0.60 * h)
+        & (mouth > eyes + 0.15 * h)
+        & (center > 0.45 * h)
+        & (center < 640 - 0.45 * h)
+        & ((h < 180) | (rows[:, 14] >= 0.85))
+    ]
+
 
 def analyze(src, folder):
     cv.setNumThreads(2)
@@ -48,7 +72,7 @@ def analyze(src, folder):
             obs = []
             patches = []
             if faces is not None:
-                for row in sorted(faces, key=lambda x: -x[3])[:4]:
+                for row in sorted(plausible_faces(faces), key=lambda x: -x[3])[:4]:
                     x, y, w, h = map(float, row[:4])
                     x += w / 2
                     y += h / 2
@@ -78,7 +102,7 @@ def analyze(src, folder):
                 print(len(rows) / 2, flush=True)
         if p.wait():
             raise ValueError("FFmpeg scan failed")
-    (folder / "shots.json").write_text(json.dumps(rows))
+    (folder / SHOT_CACHE).write_text(json.dumps(rows))
     print("Single, dual", sum(len(x[1]) == 1 for x in rows) / 2, sum(len(x[1]) >= 2 for x in rows) / 2)
 
 

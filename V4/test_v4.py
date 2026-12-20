@@ -12,6 +12,7 @@ from media import check_audio, timeline
 from niche import DEFAULT_PROFILE, fit, learn
 from render_v4 import choose, gallery, load_ranking, summary
 from run import parser
+from shots import plausible_faces
 
 
 def shot(start, who):
@@ -23,6 +24,16 @@ def shot(start, who):
 
 
 class FaceTests(unittest.TestCase):
+    def test_background_next_to_speaker_is_not_a_pair(self):
+        face = [194, 70, 89, 109, 204, 104, 242, 105, 211, 126, 207, 147, 240, 149, 0.93]
+        tree = [379, -8, 218, 293, 401, 33, 470, 36, 385, 90, 410, 177, 467, 179, 0.79]
+        group = plausible_faces(np.array([face, tree]))
+        self.assertEqual(group.tolist(), [face])
+        sequence = [shot(0, [0, 1])]
+        for sample in sequence[0]["samples"]:
+            sample.xyh[1, 2] = 250
+        self.assertIsNone(reference(sequence))
+
     def test_reversal_and_solo(self):
         sequence = [shot(0, [0, 1]), shot(10, [0]), shot(20, [1, 0])]
         refs, at = reference(sequence)

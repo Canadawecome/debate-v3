@@ -4,73 +4,41 @@ import hashlib
 import json
 import os
 import queue
-import subprocess as sp
 import sys
 import threading
-import time
 import tkinter as tk
+from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog as fd
 from tkinter import messagebox as mb
 from tkinter import ttk
-from urllib.parse import urlsplit
 
 import run
+import sources
+import spotify
 from niche import DEFAULT_PROFILE
 from publish import HERE, preview, report
 from render_v4 import choose, load_ranking, render_batch, render_folder
 
 
-def obtain(url, dest):
-    u = urlsplit(url)
-    if u.scheme != "https" or u.hostname not in {
-        "youtube.com",
-        "www.youtube.com",
-        "m.youtube.com",
-        "youtu.be",
-    }:
-        raise ValueError("Chọn tệp video hoặc URL YouTube HTTPS.")
-    sp.run(
-        [
-            sys.executable,
-            "-B",
-            "-m",
-            "yt_dlp",
-            "--ignore-config",
-            "--no-playlist",
-            "--js-runtimes",
-            "deno",
-            "-f",
-            "bv[height<=1080][vcodec^=avc]+ba/b[height<=1080]",
-            "--merge-output-format",
-            "mp4",
-            "-o",
-            str(dest / "input.%(ext)s"),
-            "--",
-            url,
-        ],
-        check=True,
-    )
-    return next(path for path in dest.glob("input.*") if path.suffix in (".mp4", ".mkv", ".webm"))
-
-
-def process(raw, refs, hist, n, minimum, choice, side, ranking, ranks, strict, cpu, progress):
-    src = Path(raw).resolve()
+def process(raw, refs, hist, n, minimum, choice, side, ranking, ranks, strict, cpu, fast, progress):
     if ranking:
-        if choice < 2:
+        if choice not in (2, 3):
             raise ValueError("Chọn dựng dọc HD hoặc 4K để dùng lại bảng điểm.")
-        if not src.is_file():
-            raise ValueError("Chọn lại đúng tệp video gốc của bảng điểm.")
         dest = Path(ranking).resolve().parent
+        src = sources.for_ranking(raw, dest)
         data = load_ranking(src, ranking)
     else:
-        dest = HERE / time.strftime("Batch-%Y%m%d-%H%M%S")
+        if choice == 4 and not raw.startswith(("https://", "spotify:")):
+            raise ValueError("Chế độ chỉ tải cần link Spotify hoặc YouTube.")
+        dest = HERE / datetime.now().strftime("Batch-%Y%m%d-%H%M%S-%f")
         dest.mkdir()
-        if raw.startswith("https://"):
-            progress("Đang tải video YouTube")
-            src = obtain(raw, dest)
-        if not src.is_file():
-            raise FileNotFoundError(raw)
+        src, meta = sources.resolve(raw, dest, progress)
+        if choice == 4:
+            os.startfile(dest)
+            if meta.get("provider") == "spotify":
+                return f"Đã tải {meta['height']}p · {len(meta['subtitles'])} bản phụ đề · {dest.name}"
+            return f"Đã tải video · {dest.name}"
         with src.open("rb") as stream:
             key = hashlib.file_digest(stream, "sha256").hexdigest()
         args = [str(src), str(dest), "--count", str(n), "--cache", str(HERE / "cache" / key), "--plan"]
@@ -78,7 +46,9 @@ def process(raw, refs, hist, n, minimum, choice, side, ranking, ranks, strict, c
         if hist:
             args.extend(["--metrics", hist])
         progress("Đang phân tích lời thoại, góc quay và xếp hạng")
-        page = run.run(run.parser().parse_args(args))
+        if fast:
+            args.append("--fast-srt")
+        page = run.run(run.parser().parse_args(args), progress)
         data = json.loads((dest / "ranking.json").read_text(encoding="utf8"))
         if choice == 1:
             os.startfile(page)
@@ -94,7 +64,7 @@ def process(raw, refs, hist, n, minimum, choice, side, ranking, ranks, strict, c
         for r in selected:
             progress(f"Bản xem #{r['rank']:02d}")
             preview(src, dest, r, cpu=cpu)
-        report(dest, rows, data["niche"], data["title"], data["source"])
+        report(dest, rows, data["niche"], data["title"], data["source"], data["timing"])
         os.startfile(page)
     if choice < 2:
         return f"{len(rows)} ứng viên · {len(selected)} bản xem"
@@ -120,7 +90,7 @@ def gui():
             fill="x", pady=2
         )
 
-    def field(labeltext, kind):
+    def field(labeltext, kind, show=False):
         label(labeltext)
         line = tk.Frame(panel, bg="#141921")
         line.pack(fill="x")
@@ -135,11 +105,17 @@ def gui():
                 v.set(s)
 
         ttk.Button(line, text="Chọn tệp", command=choose).pack(side="left", padx=5)
+        if show:
+            ttk.Button(line, text="Chọn tập", command=lambda: find_episodes(False)).pack(side="left")
         return v
 
     label("DEBATE    /    V4", 20, "#79e4cb")
     label("Xếp hạng clip 61–89 giây  ·  Hook 5–10 giây  ·  Nguồn tiếng Anh", 10)
-    video = field("Video gốc hoặc URL YouTube", "*.mp4 *.mkv *.mov *.webm")
+    video = field(
+        "Video gốc, YouTube hoặc Spotify · dán link kênh rồi bấm Chọn tập",
+        "*.mp4 *.mkv *.mov *.webm",
+        True,
+    )
     if len(sys.argv) > 1:
         video.set(sys.argv[1])
     previous = field("Dựng lại từ ranking.json · bỏ trống để phân tích mới", "*.json")
@@ -166,6 +142,7 @@ def gui():
             "Chỉ lập bảng điểm",
             "Dọc Full HD · Peggy",
             "Dọc 4K · Peggy + SPAN nếu có DirectML",
+            "Chỉ tải video gốc · kèm SRT nếu có trên Spotify",
         ],
     )
     mode.current(0)
@@ -177,9 +154,11 @@ def gui():
     )
     side.current(0)
     side.pack(fill="x", pady=7)
+    fast = tk.BooleanVar(value=False)
     strict = tk.BooleanVar(value=False)
     cpu = tk.BooleanVar(value=False)
     for option, title in [
+        (fast, "Nhanh · chỉ dùng SRT tiếng Anh, ước lượng mốc từng từ"),
         (strict, "Bỏ cả clip nếu thiếu cặp mặt"),
         (cpu, "Chỉ dùng CPU · tắt SPAN và NVENC"),
     ]:
@@ -195,18 +174,78 @@ def gui():
         ).pack(anchor="w")
 
     def on_existing(*_):
-        if previous.get() and mode.current() < 2:
+        if previous.get() and mode.current() not in (2, 3):
             mode.current(2)
 
     previous.trace_add("write", on_existing)
     progress = tk.StringVar(value="Mặc định ẩn vòng tròn khi quay đơn. Giữ đúng thời điểm gốc.")
     msgs = queue.Queue()
 
+    def show_picker(items, resume):
+        popup = tk.Toplevel(win)
+        popup.title("Chọn tập Spotify")
+        popup.transient(win)
+        popup.grab_set()
+        ttk.Label(
+            popup, text="Các tập trên trang công khai của kênh. V4 sẽ kiểm tra video sau khi chọn."
+        ).pack(padx=15, pady=10)
+        box = tk.Listbox(
+            popup,
+            width=84,
+            height=min(15, len(items)),
+            font=("Segoe UI", 10),
+            activestyle="none",
+            exportselection=False,
+        )
+        for i, (title, _) in enumerate(items, 1):
+            box.insert("end", f"{i:02}   {title}")
+        box.pack(fill="both", expand=True, padx=14)
+        box.selection_set(0)
+
+        def accept(event=None):
+            if not box.curselection():
+                return
+            label, link = items[box.curselection()[0]]
+            video.set(link)
+            progress.set(label)
+            popup.destroy()
+            if resume:
+                start()
+
+        box.bind("<Double-Button-1>", accept)
+        box.bind("<Return>", accept)
+        popup.bind("<Escape>", lambda e: popup.destroy())
+        ttk.Button(popup, text="Chọn và chạy" if resume else "Dùng tập này", command=accept).pack(
+            pady=12
+        )
+        box.focus_set()
+
+    def find_episodes(resume):
+        if str(btn["state"]) == "disabled":
+            return
+        value = video.get().strip().strip('"')
+        btn.config(state="disabled")
+        progress.set("Đang đọc danh sách tập công khai trên Spotify")
+
+        def worker():
+            try:
+                msgs.put(("episodes", (spotify.episodes(value), resume)))
+            except Exception as e:
+                msgs.put((False, str(e)))
+
+        threading.Thread(target=worker, daemon=True).start()
+        win.after(160, poll)
+
     def poll():
         if msgs.empty():
             win.after(400, poll)
             return
         ok, s = msgs.get()
+        if ok == "episodes":
+            btn.config(state="normal")
+            progress.set("Chọn một tập Spotify")
+            show_picker(*s)
+            return
         if ok is None:
             progress.set(s)
             win.after(120, poll)
@@ -232,10 +271,15 @@ def gui():
                 ranks.get(),
                 strict.get(),
                 cpu.get(),
+                fast.get(),
             )
+            if spotify.is_spotify(params[0]) and spotify.parse_link(params[0])[0] == "show":
+                return find_episodes(True)
             if not 1 <= params[3] <= 30 or not 0 <= params[4] <= 100:
                 raise ValueError()
-        except (ValueError, tk.TclError):
+        except ValueError as exc:
+            return mb.showerror("V4", str(exc) or "Số clip 1–30, điểm 0–100.")
+        except tk.TclError:
             return mb.showerror("V4", "Số clip 1–30, điểm 0–100.")
         btn.config(state="disabled")
         progress.set("Đang xử lý…")

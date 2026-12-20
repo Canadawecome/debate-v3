@@ -148,7 +148,7 @@ def safe(s):
     return "'" + s if isinstance(s, str) and s[:1] in ("=", "+", "-", "@") else s
 
 
-def report(d, rows, profile, title, link=""):
+def report(d, rows, profile, title, link="", timing="Whisper"):
     for r in rows:
         phrases = [
             f"{OPEN[r['hook_type']]} trong {r['hook'][1] - r['hook'][0]:.1f} giây",
@@ -180,6 +180,7 @@ def report(d, rows, profile, title, link=""):
     metadata = dict(
         title=title,
         source=link,
+        timing=timing,
         rows=rows,
         niche=profile,
         criteria=CRITERIA,

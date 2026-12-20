@@ -182,7 +182,7 @@ def render_folder(root, ultra):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("source", type=Path)
+    p.add_argument("source")
     p.add_argument("ranking", type=Path)
     p.add_argument("--ranks", default="")
     p.add_argument("--minimum", type=int, default=0, choices=range(101), metavar="0-100")
@@ -191,12 +191,15 @@ def main():
     for arg in ("strict", "cpu", "no-ai"):
         p.add_argument("--" + arg, action="store_true")
     opt = p.parse_args()
-    data = load_ranking(opt.source, opt.ranking)
+    from sources import for_ranking
+
+    source = for_ranking(opt.source, opt.ranking.resolve().parent)
+    data = load_ranking(source, opt.ranking)
     rows = choose(data["rows"], opt.ranks, opt.minimum)
     ultra = opt.quality == "4k"
     destination = render_folder(opt.ranking.resolve().parent, ultra)
     _, failed = render_batch(
-        opt.source.resolve(),
+        source,
         destination,
         rows,
         int(opt.side == "right"),

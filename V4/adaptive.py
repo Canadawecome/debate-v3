@@ -11,6 +11,7 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
+from shots import plausible_faces
 
 V3 = Path(__file__).resolve().parents[1] / "V3"
 sys.path.insert(0, str(V3))
@@ -30,10 +31,10 @@ class Sample:
 
 def observe(models, image, frame):
     small = cv.resize(image, (640, 360), interpolation=cv.INTER_AREA)
-    rows = models.detect(small)
+    rows = plausible_faces(models.detect(small))
     rows = rows[(rows[:, 1] < 260) & (rows[:, 3] > 26)]
-    if len(rows) == 0 or (len(rows) == 1 and rows[0, 3] < 78):
-        rows = models.detect(image, large=True)
+    if len(rows) == 0 or rows[:, 3].min() < 42 or (len(rows) == 1 and rows[0, 3] < 78):
+        rows = plausible_faces(models.detect(image, large=True))
         rows = rows[(rows[:, 1] < 260) & (rows[:, 3] > 24)]
     return Sample(frame, boxes(rows).reshape(-1, 3) * 2, models.features(image, rows), rows[:, 14])
 
@@ -79,6 +80,7 @@ def reference(shots):
         for s in shot["samples"]
         if len(s.xyh) == 2
         and s.confidence.min() >= 0.74
+        and s.xyh[:, 2].min() >= 0.5 * s.xyh[:, 2].max()
         and s.xyh[0, 0] < 640 < s.xyh[1, 0]
         and s.xyh[1, 0] - s.xyh[0, 0] > 180
         and s.vectors[0] @ s.vectors[1] < 0.38

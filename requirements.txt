@@ -4,3 +4,4 @@ Pillow
 opencv-python==5.0.0.93
 faster-whisper==1.2.1
 yt-dlp[default]
+requests>=2.32.4,<3

@@ -5,15 +5,21 @@ import hashlib
 import json
 from pathlib import Path
 
-import numpy as np
+import sources
+import speech
 from niche import DEFAULT_PROFILE, learn
 from publish import feedback, preview, report
-from select_v4 import load, score
+from select_v4 import score
 
 
-def run(opt):
-    src = opt.source.resolve()
+def run(opt, progress=print):
     out = opt.out.resolve()
+    src, metadata = sources.resolve(opt.source, out, progress)
+    if opt.download_only:
+        return src
+    if metadata.get("seconds", 100) < 61:
+        raise ValueError(f"Tập ngắn hơn 61 giây. Video đã lưu tại {src}")
+
     d = opt.cache.resolve() if opt.cache else out / "analysis"
     out.mkdir(parents=True, exist_ok=True)
     d.mkdir(exist_ok=True, parents=True)
@@ -25,17 +31,16 @@ def run(opt):
     if token.exists() and token.read_text().strip() != fingerprint:
         raise ValueError("Chọn thư mục mới cho video nguồn khác.")
     token.write_text(fingerprint)
-    if not (d / "speech.ok").exists():
-        import speech
+    rows, power, timing = speech.transcript(src, d, opt.srt, opt.fast_srt, opt.no_srt, progress)
+    if len(power) < 610:
+        raise ValueError("Video cần dài ít nhất 61 giây để chọn clip.")
+    import shots as detector
 
-        speech.analyze(src, d)
-    if not (d / "shots.json").exists():
-        import shots
-
-        shots.analyze(src, d)
-    rows = load(d)
-    shots = json.loads((d / "shots.json").read_text())
-    power = np.load(d / "power.npy")
+    if not (d / detector.SHOT_CACHE).exists():
+        progress("Đang quét góc quay và phản ứng của hai người")
+        detector.analyze(src, d)
+    shots = json.loads((d / detector.SHOT_CACHE).read_text())
+    progress("Đang so sánh và xếp hạng các đoạn")
     profile = learn(opt.refs)
     if opt.refs and profile["n"] < 20:
         raise ValueError(
@@ -75,13 +80,25 @@ def run(opt):
         for x in best:
             print("MP4", x["rank"], x["id"], flush=True)
             preview(src, out, x)
-    report(out, best, profile, opt.name or src.stem, opt.link)
+    report(
+        out,
+        best,
+        profile,
+        opt.name or metadata.get("title") or src.stem,
+        opt.link or metadata.get("url", ""),
+        timing,
+    )
     return out / "Xem-V4.html"
 
 
 def parser():
     p = argparse.ArgumentParser()
-    p.add_argument("source", type=Path)
+    p.add_argument("source", help="Tệp video, URL YouTube hoặc link tập Spotify")
+    p.add_argument("--download-only", action="store_true")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--srt", type=Path)
+    mode.add_argument("--no-srt", action="store_true")
+    p.add_argument("--fast-srt", action="store_true", help="Dùng SRT và bỏ lượt nhận dạng Whisper")
     p.add_argument("out", type=Path)
     p.add_argument("--count", type=int, default=28, choices=range(1, 31))
     for key in ["cache", "refs", "metrics", "titles"]:
@@ -97,4 +114,7 @@ def parser():
 
 
 if __name__ == "__main__":
-    print(run(parser().parse_args()))
+    try:
+        print(run(parser().parse_args()))
+    except (ValueError, OSError) as exc:
+        raise SystemExit(str(exc)) from None

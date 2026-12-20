@@ -13,11 +13,17 @@ python -m venv .venv
 .\Debate-V4.cmd
 ```
 
-Sau khi cài, nhấp đúp **Debate-V4.cmd**. V4 tự chọn Python trong `.venv` nếu có. Mô hình Whisper cần tải một lần để có thể chạy cục bộ.
+Sau khi cài, nhấp đúp **Debate-V4.cmd**. V4 tự chọn Python trong `.venv` nếu có. Mô hình Whisper cần tải một lần để có thể chạy cục bộ. Nếu nâng cấp từ V4 cũ, chạy lại lệnh cài `requirements.txt` trong môi trường đang dùng để có thư viện `requests`.
+
+## Tải video podcast từ Spotify
+
+Dán link tập `https://open.spotify.com/episode/…` vào ô đầu tiên. Với link kênh `https://open.spotify.com/show/…`, bấm **Chọn tập** và chọn một tập trong danh sách. Chọn **Chỉ tải video gốc** để lưu MP4 và phụ đề SRT nếu có, hoặc chọn chế độ lập bảng điểm hay dựng dọc để chạy liền một lượt.
+
+V4 chỉ tải tập có video H.264 và âm thanh AAC công khai, không mã hóa, không cần đăng nhập. Tập chỉ có âm thanh, chỉ cho xem trước hoặc yêu cầu DRM không được hỗ trợ. Nguồn ngắn hơn 61 giây vẫn có thể tải về. Xem [cách dùng phụ đề Spotify và lệnh tải](V4/Huong-dan.md#spotify).
 
 ## Cách dựng
 
-1. Chọn video ngang hoặc URL YouTube. Nên dùng bản gốc có nhiều cảnh cả hai người cùng xuất hiện.
+1. Chọn video ngang, URL YouTube hoặc tập Spotify. Nên dùng bản gốc có nhiều cảnh cả hai người cùng xuất hiện.
 2. Chọn **Chỉ lập bảng điểm** để xem nhanh hoặc **Bản xem 720p** để có bản xem ngang. Mở `Xem-V4.html` để tìm câu thoại, so sánh điểm và xem các mốc mở, thân, kết.
 3. Để dựng lại, chọn đúng tệp gốc và `ranking.json` của lần phân tích trước. Nếu đã nhập URL, tệp gốc nằm trong thư mục Batch với tên `input.*`. Nhập `1,2,6` để xuất ba hạng tương ứng. Trường trống lấy mọi hạng đủ điểm.
 4. Chọn bên của người trong vòng tròn ở lần lấy mẫu đầu tiên và độ phân giải dọc. V4 theo người đó qua các lần đổi góc. Khi chỉ thấy một mặt, V4 chuyển sang cận cảnh. Nếu không chắc chắn về cặp mặt, V4 giữ cảnh gốc trong khung dọc và ẩn vòng tròn.
@@ -62,3 +68,4 @@ V3 yêu cầu cả hai khuôn mặt hiện liên tục. Bản 4K của V3 cần 
 - [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) cho biểu cảm.
 - [LiveActionV1 SPAN](https://github.com/jcj83429/upscaling/tree/main/2xLiveActionV1_SPAN) cho tăng độ phân giải.
 - [Nhánh Peggy](https://github.com/Canadawecome/spotify-podcast-video/tree/517cacb081bc0773cac737c4165d682c83a8a534). Xem V3/Peggy/LICENSE và V3/Peggy/NOTICE.
+- Phần nhập tập Spotify tham khảo [quy trình tải của peggy-portrait](https://github.com/Canadawecome/spotify-podcast-video/tree/peggy-portrait).

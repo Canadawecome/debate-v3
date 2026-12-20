@@ -1,6 +1,27 @@
 # Debate V4 • Chọn đoạn và xếp hạng
 
-Mở **Debate-V4.cmd** sau khi [cài V4](../README.md). Chọn tệp video hoặc URL YouTube, số clip tối đa và ngưỡng điểm xuất. Bộ phân tích lời hiện dành cho tranh luận tiếng Anh. V4 dùng lại FFmpeg, Whisper base, YuNet và bộ chữ Peggy. V3 vẫn chạy độc lập.
+Mở **Debate-V4.cmd** sau khi [cài V4](../README.md). Chọn tệp video, URL YouTube hoặc tập Spotify, số clip tối đa và ngưỡng điểm xuất. Bộ phân tích lời hiện dành cho tranh luận tiếng Anh. V4 dùng lại FFmpeg, Whisper base, YuNet và bộ chữ Peggy. V3 vẫn chạy độc lập.
+
+## Spotify
+
+1. Dán link tập vào ô nguồn. Nếu dán link kênh, bấm **Chọn tập**. Danh sách chỉ bao gồm các tập hiển thị trên trang công khai của kênh. Nếu thiếu tập, dán link tập trực tiếp. Dùng link đầy đủ trên `open.spotify.com` hoặc URI `spotify:episode:…`.
+2. Chọn **Chỉ tải video gốc** rồi bấm **Chạy V4** để mở thư mục chứa `input.mp4`, `source.json` và các phụ đề có sẵn như `input.en-us.srt`. V4 lấy bản H.264 có độ phân giải cao nhất tương thích và ghép AAC, giữ chất lượng gốc. Tùy chọn dọc 4K chỉ áp dụng khi dựng.
+3. Để tự động tải và phân tích trong một lần, chọn **Chỉ lập bảng điểm**, **Bản xem 720p** hoặc chế độ dựng dọc ngay từ đầu. Nếu đã tải, chọn `input.mp4` để tránh tải lần nữa. Khi dựng lại, có thể nhập lại link tập nếu `input.mp4`, `source.json`, `source.sha256` và `ranking.json` cùng thư mục.
+
+V4 ưu tiên lời từ SRT tiếng Anh cạnh video và dùng Whisper để căn thời gian từng từ cho Peggy. Nếu thiếu SRT, V4 dùng Whisper. Bật **Nhanh** khi có SRT tiếng Anh để bỏ qua Whisper và ước lượng thời gian từ trong từng câu. Các bản dịch khác được lưu riêng. Với tệp riêng, đặt tên cùng gốc như `video.en.srt` hoặc `video.srt` cạnh `video.mp4`. Khi sửa SRT, hãy lập lại bảng điểm để cập nhật lời.
+
+Ví dụ PowerShell từ thư mục dự án. Thay các mã mẫu bằng mã kênh và tập thật. Lệnh đầu liệt kê các tập. Ba lệnh tiếp theo tải nguồn, chấm tối đa 28 đoạn rồi dựng hạng 1.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 V4/spotify.py "https://open.spotify.com/show/MA_KENH"
+.\.venv\Scripts\python.exe -X utf8 V4/run.py "https://open.spotify.com/episode/MA_TAP" V4/Batch-spotify --download-only
+.\.venv\Scripts\python.exe -X utf8 V4/run.py V4/Batch-spotify/input.mp4 V4/Batch-spotify --count 28 --plan
+.\.venv\Scripts\python.exe -X utf8 V4/render_v4.py V4/Batch-spotify/input.mp4 V4/Batch-spotify/ranking.json --ranks 1 --quality hd
+```
+
+Để tải và chấm trong một lệnh, thay `--download-only` bằng `--count 28 --plan` và bỏ qua bước chấm tiếp theo. Khi chấm có thể dùng `--srt duong-dan.srt` để chọn phụ đề, `--fast-srt` để ước lượng mốc từ hoặc `--no-srt` để chỉ dùng Whisper. Mỗi lần tải cần thư mục mới để tránh ghi đè nguồn cũ.
+
+Chỉ sử dụng nội dung bạn có quyền khai thác. V4 không nhận tài khoản hay cookie Spotify. Nếu không có luồng video đầy đủ và công khai ở khu vực của bạn, hãy chọn tập khác hoặc dùng tệp video bạn có sẵn.
 
 ## Xem kết quả
 
